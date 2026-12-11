@@ -17,6 +17,28 @@ const isWinCtrlMacMeta = (event: React.KeyboardEvent<HTMLTableCellElement>) => {
   );
 };
 
+/**
+ * Copy the full cell value on Ctrl/Cmd+C.
+ * Overrides the browser's native `copy` event instead of calling
+ * `navigator.clipboard.writeText` directly, which Firefox rejects from a
+ * keydown handler and which raced with the native copy in other browsers.
+ * Falls back to the Clipboard API if no `copy` event fires.
+ */
+const copyCellValue = (cellValue: string) => {
+  let copied = false;
+  const onCopy = (e: ClipboardEvent) => {
+    if (!e.clipboardData) return;
+    e.clipboardData.setData('text/plain', cellValue);
+    e.preventDefault();
+    copied = true;
+  };
+  document.addEventListener('copy', onCopy, { once: true });
+  setTimeout(() => {
+    document.removeEventListener('copy', onCopy);
+    if (!copied) navigator.clipboard?.writeText(cellValue).catch(() => {});
+  }, 0);
+};
+
 export const isCellEditable = <TData extends MRT_RowData>({
   cell,
   table,
@@ -84,8 +106,13 @@ export const cellKeyboardShortcuts = <TData extends MRT_RowData = MRT_RowData>({
   if (event.isPropagationStopped()) return;
   const currentCell = event.currentTarget;
 
-  if (cellValue && isWinCtrlMacMeta(event) && event.key === 'c') {
-    navigator.clipboard.writeText(cellValue);
+  if (
+    cellValue &&
+    isWinCtrlMacMeta(event) &&
+    event.key === 'c' &&
+    event.target === currentCell // don't hijack copy inside edit inputs
+  ) {
+    copyCellValue(cellValue);
   } else if (['Enter', ' '].includes(event.key)) {
     if (cell?.column?.id === 'mrt-row-select') {
       event.preventDefault();
