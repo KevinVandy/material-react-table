@@ -7,6 +7,7 @@ const supportedLocales = [
   'ar',
   'az',
   'bg',
+  'bn',
   'cs',
   'da',
   'de',
