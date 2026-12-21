@@ -1,6 +1,7 @@
 import { type MRT_Localization } from '..';
 
 export const MRT_Localization_BN: MRT_Localization = {
+  language: 'bn',
   actions: 'কার্যক্রম',
   and: 'এবং',
   cancel: 'বাতিল করুন',
